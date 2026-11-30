@@ -1,0 +1,9 @@
+[package]
+name = "central-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ipp = { version = "8", default-features = false, features = ["client"] }
+thiserror = "2.0.21"

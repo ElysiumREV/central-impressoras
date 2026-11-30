@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[workspace.dependencies]
+central-core = { path = "crates/core" }
+
+# Ver third_party/README.md
+[patch.crates-io]
+xattr = { path = "third_party/xattr-0.2.3" }

@@ -1,0 +1,10 @@
+[package]
+name = "central-impressoras"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+central-core.workspace = true
+gpui = "0.2.2"
+jiff = "1.0.3"
