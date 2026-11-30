@@ -26,7 +26,10 @@ fn main() {
         Err(e) => eprintln!("erro: {e}"),
     }
 
-    for (titulo, filtro) in [("Pendentes", JobFilter::Active), ("Histórico", JobFilter::Finished)] {
+    for (titulo, filtro) in [
+        ("Pendentes", JobFilter::Active),
+        ("Histórico", JobFilter::Finished),
+    ] {
         println!("\n== {titulo} ==");
         match backend.jobs(filtro) {
             Ok(jobs) if jobs.is_empty() => println!("(nenhum)"),

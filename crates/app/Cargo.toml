@@ -6,5 +6,6 @@ license.workspace = true
 
 [dependencies]
 central-core.workspace = true
+dirs = "7.0.0"
 gpui = "0.2.2"
 jiff = "1.0.3"

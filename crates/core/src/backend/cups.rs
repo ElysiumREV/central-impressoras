@@ -77,7 +77,11 @@ impl CupsBackend {
         Ok(response.attributes().clone())
     }
 
-    fn new_request(&self, operation: Operation, printer_uri: Option<Uri>) -> Result<IppRequestResponse> {
+    fn new_request(
+        &self,
+        operation: Operation,
+        printer_uri: Option<Uri>,
+    ) -> Result<IppRequestResponse> {
         let mut request = IppRequestResponse::new(IppVersion::v2_0(), operation, printer_uri)
             .map_err(|e| BackendError::InvalidResponse(e.to_string()))?;
         add_operation_attr(
@@ -105,7 +109,11 @@ impl CupsBackend {
 impl PrintBackend for CupsBackend {
     fn printers(&self) -> Result<Vec<Printer>> {
         let mut request = self.new_request(Operation::CupsGetPrinters, None)?;
-        add_operation_attr(&mut request, "requested-attributes", keywords(PRINTER_ATTRIBUTES))?;
+        add_operation_attr(
+            &mut request,
+            "requested-attributes",
+            keywords(PRINTER_ATTRIBUTES),
+        )?;
         let attrs = self.send(request)?;
         let default = self.default_queue();
 
@@ -152,7 +160,11 @@ impl PrintBackend for CupsBackend {
             JobFilter::Finished => "completed",
         };
         add_operation_attr(&mut request, "which-jobs", keyword(which))?;
-        add_operation_attr(&mut request, "requested-attributes", keywords(JOB_ATTRIBUTES))?;
+        add_operation_attr(
+            &mut request,
+            "requested-attributes",
+            keywords(JOB_ATTRIBUTES),
+        )?;
         let attrs = self.send(request)?;
 
         let mut jobs: Vec<Job> = attrs
@@ -268,10 +280,15 @@ mod tests {
     #[test]
     fn extrai_uuid_do_device_uri() {
         assert_eq!(
-            device_uuid("dnssd://EPSON%20L3250%20Series._ipp._tcp.local/?uuid=cfe92100-67c4-11d4-a45f-e0bb9e7647af"),
+            device_uuid(
+                "dnssd://EPSON%20L3250%20Series._ipp._tcp.local/?uuid=cfe92100-67c4-11d4-a45f-e0bb9e7647af"
+            ),
             Some("cfe92100-67c4-11d4-a45f-e0bb9e7647af".into())
         );
-        assert_eq!(device_uuid("ipp://192.168.0.5/ipp/print?foo=1&uuid=abc"), Some("abc".into()));
+        assert_eq!(
+            device_uuid("ipp://192.168.0.5/ipp/print?foo=1&uuid=abc"),
+            Some("abc".into())
+        );
         assert_eq!(device_uuid("usb://EPSON/L3250"), None);
         assert_eq!(device_uuid("ipp://x/?uuid="), None);
     }

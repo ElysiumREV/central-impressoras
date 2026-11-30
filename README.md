@@ -4,7 +4,11 @@ Programa simples para gerenciar impressoras e scanners: ver o estado de cada
 impressora, acompanhar trabalhos pendentes, consultar o histórico e (em breve)
 digitalizar documentos — tudo no mesmo lugar.
 
-> Estado atual: esqueleto do MVP, funcionando no Linux com CUPS.
+> Estado atual: MVP em andamento, funcionando no Linux com CUPS e SANE.
+>
+> - Impressão: impressoras, trabalhos pendentes e histórico.
+> - Digitalização: várias páginas num documento, salvo em PDF, JPEG ou PNG
+>   em `~/Documentos/Digitalizações`.
 
 ## Estrutura
 
@@ -21,11 +25,14 @@ servidor) sem mexer na interface.
 
 ## Rodando (Linux)
 
-Requisitos: Rust estável, CUPS ativo e GPU com Vulkan.
+Requisitos: Rust estável, CUPS ativo, SANE (`libsane`) e GPU com Vulkan.
+Para scanners de rede, recomenda-se também o `sane-airscan`.
 
 ```sh
-cargo run -p central-impressoras                 # interface gráfica
-cargo run -p central-core --example listar       # lista no terminal
+cargo run -p central-impressoras                    # interface gráfica
+cargo run -p central-impressoras -- --digitalizar   # abre direto na digitalização
+cargo run -p central-core --example listar          # impressoras e trabalhos no terminal
+cargo run -p central-core --example digitalizar -- saida.pdf 150
 cargo test --workspace
 ```
 
