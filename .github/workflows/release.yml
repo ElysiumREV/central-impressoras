@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-linux-x86_64:
+    name: Build e Release (Linux x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar dependências de compilação
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libsane-dev \
+            libxcb1-dev \
+            libxcb-xkb-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libwayland-dev \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libvulkan-dev
+
+      - name: Configurar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Conferir versão da tag
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; pkgs=json.load(sys.stdin)["packages"]; print(next(p["version"] for p in pkgs if p["name"]=="central-impressoras"))')"
+          echo "Tag: ${TAG_VER} | Cargo.toml: ${PKG_VER}"
+          if [ "${TAG_VER}" != "${PKG_VER}" ]; then
+            echo "Erro: a tag ${GITHUB_REF_NAME} não bate com a versão ${PKG_VER} no Cargo.toml"
+            exit 1
+          fi
+
+      - name: Rodar testes
+        run: cargo test --workspace --locked
+
+      - name: Compilar binário release
+        run: cargo build --release --locked -p central-impressoras
+
+      - name: Empacotar e gerar SHA256SUMS.txt
+        run: |
+          strip target/release/central-impressoras
+          ./target/release/central-impressoras --version
+          mkdir -p dist
+          tar -czf dist/central-impressoras-linux-x86_64.tar.gz -C target/release central-impressoras
+          (cd dist && sha256sum central-impressoras-linux-x86_64.tar.gz > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Publicar release no GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" \
+              dist/central-impressoras-linux-x86_64.tar.gz \
+              dist/SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              dist/central-impressoras-linux-x86_64.tar.gz \
+              dist/SHA256SUMS.txt \
+              --title "Central de Impressoras ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

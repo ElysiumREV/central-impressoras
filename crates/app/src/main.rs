@@ -7,10 +7,13 @@ mod print_view;
 mod scan_view;
 mod theme;
 mod ui;
+mod updater;
 
 use std::sync::Arc;
 
-use central_core::{CupsBackend, PrintBackend, SaneBackend, ScanBackend};
+use central_core::{
+    CURRENT_VERSION, CupsBackend, PrintBackend, SaneBackend, ScanBackend, cleanup_old_binary,
+};
 use gpui::{
     App, Application, Bounds, Context, Entity, FontWeight, SharedString, TitlebarOptions, Window,
     WindowBounds, WindowOptions, div, prelude::*, px, size,
@@ -19,6 +22,7 @@ use print_view::PrintView;
 use scan_view::ScanView;
 use theme::Theme;
 use ui::chip;
+use updater::Updater;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Section {
@@ -26,10 +30,11 @@ enum Section {
     Scan,
 }
 
-struct CentralApp {
+pub struct CentralApp {
     section: Section,
     print: Entity<PrintView>,
     scan: Entity<ScanView>,
+    pub(crate) updater: Updater,
 }
 
 impl CentralApp {
@@ -44,10 +49,12 @@ impl CentralApp {
         } else {
             Section::Print
         };
+        let updater = Updater::new(cx);
         Self {
             section,
             print: cx.new(|cx| PrintView::new(print, cx)),
             scan: cx.new(|cx| ScanView::new(scan, cx)),
+            updater,
         }
     }
 
@@ -86,9 +93,16 @@ impl Render for CentralApp {
             .border_color(theme.border)
             .child(
                 div()
-                    .text_lg()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child("Central de Impressoras"),
+                    .flex()
+                    .items_center()
+                    .gap_2p5()
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Central de Impressoras"),
+                    )
+                    .child(self.updater.render_header_badge(&theme, cx)),
             )
             .child(
                 div()
@@ -111,11 +125,19 @@ impl Render for CentralApp {
             .text_color(theme.text)
             .text_sm()
             .child(header)
+            .children(self.updater.render_banner(&theme, cx))
             .child(div().flex_1().min_h_0().child(body))
     }
 }
 
 fn main() {
+    if std::env::args().any(|a| matches!(a.as_str(), "--version" | "--versao" | "-V")) {
+        println!("central-impressoras {CURRENT_VERSION}");
+        return;
+    }
+
+    cleanup_old_binary();
+
     let print: Arc<dyn PrintBackend> = Arc::new(CupsBackend::local());
     let scan: Arc<dyn ScanBackend> = Arc::new(SaneBackend::new());
 

@@ -5,7 +5,14 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+flate2 = "1"
 ipp = { version = "8", default-features = false, features = ["client"] }
 jpeg-encoder = "0.7.1"
 png = "0.18.1"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tar = { version = "0.4", default-features = false }
 thiserror = "2.0.21"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "json"] }
